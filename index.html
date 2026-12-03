@@ -1,0 +1,651 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b0f16">
+<meta name="description" content="La libreta del día de FMS: anotá el gasto cuando pasa, no de memoria.">
+<title>La libreta · FMS</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="La libreta">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="manifest" href='data:application/manifest+json,{"name":"La libreta","short_name":"Libreta","start_url":"./","display":"standalone","background_color":"%230b0f16","theme_color":"%230b0f16","icons":[{"src":"data:image/svg%2Bxml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 512 512%27%3E%3Crect width=%27512%27 height=%27512%27 rx=%27112%27 fill=%27%230b0f16%27/%3E%3Cpath d=%27M96 400 256 112l160 288z%27 fill=%27none%27 stroke=%27%23e8dcc4%27 stroke-width=%2724%27 stroke-linejoin=%27round%27/%3E%3C/svg%3E","sizes":"512x512","type":"image/svg+xml","purpose":"any"}]}'>
+<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b0f16'/%3E%3Cpath d='M18 44 32 18l14 26z' fill='none' stroke='%23e8dcc4' stroke-width='3'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b0f16'/%3E%3Cpath d='M18 44 32 18l14 26z' fill='none' stroke='%23e8dcc4' stroke-width='3'/%3E%3C/svg%3E">
+<style>
+/* ══════════════════════════════════════════════════════════════
+   LA LIBRETA
+   Hermana chica de FMS: no calcula nada, no opina, no decide. Solo
+   anota, y anota bien. Su única razón de existir es que un gasto
+   escrito a los diez segundos es un dato, y escrito a las diez horas
+   es un recuerdo. Vive sola: no se conecta a FMS ni a nada. El plan
+   entra pegado y los apuntes salen pegados.
+   Misma paleta que FMS para que no se sienta otra cosa.
+   ══════════════════════════════════════════════════════════════ */
+:root{
+  --ground:#0b0f16; --panel:#111722; --panel-2:#151c29; --line:rgba(170,195,230,.12);
+  --line-2:rgba(170,195,230,.07);
+  --ink:#e8ecf2; --ink-2:#b4c0d4; --muted:#7d8ba3;
+  --meta:#e8dcc4; --kairos:#c2607c; --olimpo:#79b39d; --crit:#de5349; --warn:#d9a441;
+  --f-b:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --f-n:ui-monospace,SFMono-Regular,Menlo,monospace;
+  --ease:cubic-bezier(.16,1,.3,1);
+  --safe-b:env(safe-area-inset-bottom,0px);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0}
+body{background:var(--ground);color:var(--ink);font:400 15px/1.5 var(--f-b);
+  padding-bottom:calc(96px + var(--safe-b));
+  background-image:radial-gradient(120% 50% at 50% -10%,rgba(232,220,196,.07),transparent 62%)}
+::selection{background:color-mix(in srgb,var(--meta) 32%,transparent)}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+.wrap{max-width:620px;margin:0 auto;padding:16px 14px 0}
+
+/* cabecera */
+header{display:flex;align-items:center;gap:12px;margin-bottom:16px}
+header .mk{width:34px;height:34px;flex:0 0 auto}
+header h1{font:600 17px/1.2 var(--f-b);margin:0;letter-spacing:-.01em}
+header p{font:400 11.5px/1.3 var(--f-b);color:var(--muted);margin:3px 0 0}
+header .cfg{margin-left:auto;background:transparent;border:1px solid var(--line);
+  border-radius:10px;width:38px;height:38px;display:grid;place-content:center;color:var(--muted)}
+header .cfg:active{background:var(--panel-2)}
+
+/* el día */
+.hoy{border:1px solid var(--line);border-radius:16px;background:var(--panel);overflow:hidden}
+.hoy .top{display:flex;align-items:center;gap:10px;padding:13px 15px;border-bottom:1px solid var(--line)}
+.hoy .top button{background:transparent;border:1px solid var(--line);border-radius:9px;
+  width:32px;height:32px;display:grid;place-content:center;color:var(--ink-2);flex:0 0 auto}
+.hoy .top button:disabled{opacity:.3}
+.hoy .top .lbl{flex:1;text-align:center;background:transparent;border:none;padding:4px 6px;
+  border-radius:9px;color:inherit}
+.hoy .top .lbl:active{background:var(--panel-2)}
+.hoy .top .lbl .cv{font-style:normal;color:var(--meta);font-size:10px;margin-left:2px}
+.hoy .top b{display:block;font:600 14.5px/1.2 var(--f-b)}
+.hoy .top span{display:block;font:400 11px/1.3 var(--f-b);color:var(--muted);margin-top:2px}
+.hoy .nums{display:grid;grid-template-columns:1fr 1fr 1fr;gap:1px;background:var(--line-2)}
+.hoy .nums>div{background:var(--panel);padding:13px 10px;text-align:center}
+.hoy .nums span{display:block;font:500 10px/1 var(--f-b);text-transform:uppercase;
+  letter-spacing:.07em;color:var(--muted)}
+.hoy .nums b{display:block;font:600 19px/1 var(--f-n);margin-top:7px;font-variant-numeric:tabular-nums}
+.hoy .bar{height:7px;background:var(--line)}
+.hoy .bar i{display:block;height:100%;background:var(--st,var(--olimpo));
+  transition:width .5s var(--ease),background .3s}
+.hoy .plan{padding:12px 15px;border-top:1px solid var(--line)}
+.hoy .plan .t{font:500 10px/1 var(--f-b);text-transform:uppercase;letter-spacing:.07em;
+  color:var(--muted);margin-bottom:9px}
+.hoy .plan .row{display:flex;justify-content:space-between;gap:12px;padding:5px 0;
+  font:400 13px/1.4 var(--f-b);color:var(--ink-2)}
+.hoy .plan .row b{font:600 13px/1.4 var(--f-n);color:var(--ink);font-variant-numeric:tabular-nums}
+.hoy .plan .row.ev{color:var(--meta)}
+.hoy .vacio{padding:12px 15px;border-top:1px solid var(--line);
+  font:400 12.5px/1.5 var(--f-b);color:var(--muted)}
+
+/* apuntes del día */
+.sec{display:flex;align-items:center;gap:10px;margin:22px 0 10px}
+.sec span{font:600 10px/1 var(--f-b);text-transform:uppercase;letter-spacing:.11em;color:var(--muted)}
+.sec::after{content:'';flex:1;height:1px;background:var(--line)}
+.lista{display:flex;flex-direction:column;gap:7px}
+.ap{display:grid;grid-template-columns:1fr auto auto;gap:4px 11px;align-items:center;
+  padding:11px 13px;border:1px solid var(--line);border-radius:12px;background:var(--panel);
+  text-align:left;width:100%}
+.ap:active{background:var(--panel-2)}
+.ap .n{font:500 14px/1.3 var(--f-b);color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ap .c{grid-column:1;font:400 11px/1.3 var(--f-b);color:var(--muted);
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ap .q{grid-column:2;grid-row:1/3;font:600 16px/1 var(--f-n);font-variant-numeric:tabular-nums;
+  align-self:center}
+.ap .tag{grid-column:3;grid-row:1/3;align-self:center;font:600 9px/1 var(--f-b);
+  text-transform:uppercase;letter-spacing:.06em;padding:4px 7px;border-radius:6px;
+  border:1px solid currentColor}
+.ap.ef .tag{color:var(--meta)}
+.ap.tj .tag{color:var(--muted);opacity:.7}
+.ap .nota{grid-column:1/-1;font:400 11.5px/1.4 var(--f-b);color:var(--muted);
+  font-style:italic;margin-top:2px}
+.vac{padding:26px 16px;text-align:center;border:1px dashed var(--line);border-radius:14px}
+.vac p{font:400 13px/1.6 var(--f-b);color:var(--muted);margin:0}
+
+/* barra de abajo */
+.foot{position:fixed;left:0;right:0;bottom:0;z-index:40;
+  padding:11px 14px calc(11px + var(--safe-b));
+  background:color-mix(in srgb,var(--ground) 86%,transparent);
+  backdrop-filter:blur(16px) saturate(1.1);border-top:1px solid var(--line)}
+.foot .in{max-width:620px;margin:0 auto;display:flex;gap:9px}
+.btn{flex:1;padding:14px;border-radius:13px;border:1px solid var(--line);
+  background:var(--panel-2);color:var(--ink);font:600 14px/1 var(--f-b);
+  display:flex;align-items:center;justify-content:center;gap:8px}
+.btn:active{transform:scale(.985)}
+.btn.pri{background:var(--meta);color:#1a1205;border-color:var(--meta)}
+.btn.sm{flex:0 0 auto;padding:11px 14px;font-size:13px}
+.btn.gh{background:transparent}
+.btn.dg{color:var(--crit);border-color:color-mix(in srgb,var(--crit) 40%,var(--line))}
+.btn:disabled{opacity:.45}
+
+/* hoja modal */
+.sheet{position:fixed;inset:0;z-index:60;display:none;align-items:flex-end;justify-content:center}
+.sheet.on{display:flex}
+.sheet .bg{position:absolute;inset:0;background:rgba(3,6,11,.72);backdrop-filter:blur(3px)}
+.sheet .box{position:relative;width:100%;max-width:620px;max-height:92vh;overflow-y:auto;
+  background:var(--panel);border:1px solid var(--line);border-bottom:none;
+  border-radius:20px 20px 0 0;padding:18px 16px calc(20px + var(--safe-b));
+  animation:up .28s var(--ease)}
+@keyframes up{from{transform:translateY(22px);opacity:0}to{transform:none;opacity:1}}
+.sheet h2{font:600 17px/1.25 var(--f-b);margin:0 0 4px}
+.sheet .sub{font:400 12.5px/1.55 var(--f-b);color:var(--muted);margin:0 0 15px}
+.f{display:block;margin-bottom:12px}
+.f span{display:block;font:500 11px/1 var(--f-b);color:var(--muted);margin-bottom:6px}
+.f input,.f select,.f textarea{width:100%;padding:13px;border-radius:11px;
+  border:1px solid var(--line);background:var(--panel-2);color:var(--ink);font-size:16px}
+.f input[type=number]{-moz-appearance:textfield}
+.f input[type=number]::-webkit-outer-spin-button,
+.f input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.f input:focus,.f select:focus,.f textarea:focus{outline:none;
+  border-color:color-mix(in srgb,var(--meta) 55%,var(--line))}
+.f textarea{min-height:76px;resize:vertical;font:400 14px/1.5 var(--f-b)}
+select option{background-color:#161a21;color:#e8ecf2}
+.seg{display:flex;gap:7px;margin-bottom:14px}
+.seg button{flex:1;padding:12px;border-radius:11px;border:1px solid var(--line);
+  background:transparent;color:var(--muted);font:600 13px/1 var(--f-b)}
+.seg button[aria-pressed="true"]{border-color:var(--meta);color:var(--meta);
+  background:color-mix(in srgb,var(--meta) 10%,transparent)}
+.row{display:flex;gap:9px;margin-top:6px}
+.ta{width:100%;min-height:130px;resize:vertical;font:400 11px/1.5 var(--f-n);
+  color:var(--ink-2);background:var(--panel-2);border:1px solid var(--line);
+  border-radius:11px;padding:11px;word-break:break-all}
+.nota-i{font:400 12px/1.6 var(--f-b);color:var(--ink-2);background:var(--panel-2);
+  border:1px solid var(--line);border-radius:11px;padding:11px 13px;margin-bottom:14px}
+.nota-i b{color:var(--ink)}
+
+/* el calendario del mes, por los cuatro tramos de FMS */
+.cw{margin-bottom:14px}
+.cw .ch{display:flex;align-items:baseline;gap:9px;margin-bottom:7px}
+.cw .ch b{font:600 12.5px/1 var(--f-b)}
+.cw .ch em{font:400 11px/1 var(--f-b);color:var(--muted);font-style:normal}
+.cw .ch span{margin-left:auto;font:500 11.5px/1 var(--f-n);color:var(--ink-2);font-variant-numeric:tabular-nums}
+.cg{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}
+.cd{position:relative;padding:7px 2px 6px;border:1px solid var(--line);border-radius:10px;
+  background:var(--panel-2);display:flex;flex-direction:column;align-items:center;gap:2px}
+.cd .w{font:500 9px/1 var(--f-b);color:var(--muted);text-transform:uppercase}
+.cd .n{font:600 14px/1 var(--f-n);color:var(--ink)}
+.cd .p{font:400 9px/1 var(--f-n);color:var(--muted)}
+.cd i{position:absolute;top:5px;right:5px;width:5px;height:5px;border-radius:50%;background:var(--meta)}
+.cd.fut{opacity:.45}
+.cd.hoy{border-color:color-mix(in srgb,var(--kairos) 60%,var(--line))}
+.cd.hoy .n{color:var(--kairos)}
+.cd.over i{background:var(--crit)}
+.cd.sel{border-color:var(--meta);background:color-mix(in srgb,var(--meta) 13%,transparent);
+  box-shadow:0 0 0 1px var(--meta)}
+.cd.sel .n{color:var(--meta)}
+
+/* aviso de respaldo: apuntes que llevan días sin pasar a FMS */
+.aviso{display:flex;gap:11px;align-items:flex-start;padding:12px 14px;margin-bottom:14px;
+  border:1px solid color-mix(in srgb,var(--warn) 34%,var(--line));border-radius:13px;
+  background:color-mix(in srgb,var(--warn) 6%,transparent)}
+.aviso i{font-style:normal;font:700 14px/1.2 var(--f-n);color:var(--warn);flex:0 0 auto}
+.aviso div{flex:1}
+.aviso b{display:block;font:600 12.5px/1.35 var(--f-b);color:var(--ink)}
+.aviso p{font:400 11.5px/1.5 var(--f-b);color:var(--ink-2);margin:3px 0 0}
+.aviso button{margin-top:8px;padding:8px 12px;border-radius:9px;border:1px solid var(--line);
+  background:var(--panel-2);color:var(--ink);font:600 12px/1 var(--f-b)}
+
+/* aviso */
+.toast{position:fixed;left:50%;bottom:calc(92px + var(--safe-b));transform:translateX(-50%) translateY(10px);
+  z-index:90;background:var(--panel);border:1px solid var(--line);border-radius:12px;
+  padding:12px 17px;font:500 13px/1.3 var(--f-b);box-shadow:0 10px 32px rgba(0,0,0,.45);
+  opacity:0;pointer-events:none;transition:all .26s var(--ease);max-width:88vw;text-align:center}
+.toast.on{opacity:1;transform:translateX(-50%)}
+body.hoja .toast{bottom:auto;top:calc(16px + env(safe-area-inset-top,0px));transform:translateX(-50%) translateY(-10px)}
+body.hoja .toast.on{transform:translateX(-50%)}
+
+/* sin plan todavía */
+.onb{text-align:center;padding:34px 18px}
+.onb .mk{width:54px;height:54px;margin:0 auto 16px;display:block}
+.onb h2{font:600 19px/1.3 var(--f-b);margin:0 0 9px}
+.onb p{font:400 13.5px/1.65 var(--f-b);color:var(--ink-2);margin:0 auto 18px;max-width:40ch}
+.onb .pasos{text-align:left;max-width:380px;margin:0 auto 20px;display:flex;
+  flex-direction:column;gap:10px}
+.onb .pz{display:grid;grid-template-columns:22px 1fr;gap:11px;align-items:start}
+.onb .pz i{width:22px;height:22px;border-radius:50%;border:1px solid var(--meta);color:var(--meta);
+  display:grid;place-content:center;font:600 11px/1 var(--f-n);font-style:normal}
+.onb .pz span{font:400 12.5px/1.5 var(--f-b);color:var(--ink-2)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <svg class="mk" viewBox="0 0 64 64" aria-hidden="true">
+      <path d="M12 50 32 14l20 36z" fill="none" stroke="#e8dcc4" stroke-width="3" stroke-linejoin="round"/>
+      <path d="M22 50 32 32l10 18z" fill="#e8dcc4" opacity=".25"/>
+    </svg>
+    <div><h1>La libreta</h1><p id="sub">Anotá el gasto cuando pasa</p></div>
+    <button class="cfg" id="bCfg" aria-label="Ajustes">
+      <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+        <circle cx="12" cy="12" r="3.1"/><path d="M12 3v2.4M12 18.6V21M21 12h-2.4M5.4 12H3M18.4 5.6l-1.7 1.7M7.3 16.7l-1.7 1.7M18.4 18.4l-1.7-1.7M7.3 7.3 5.6 5.6"/></svg>
+    </button>
+  </header>
+  <main id="app"></main>
+</div>
+
+<div class="foot" id="foot" hidden>
+  <div class="in">
+    <button class="btn pri" id="bAdd">+ Anotar un gasto</button>
+    <button class="btn sm gh" id="bOut" aria-label="Exportar">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+        <path d="M12 15V4M8.4 7.6 12 4l3.6 3.6M4.5 14.5v3.2A2.3 2.3 0 0 0 6.8 20h10.4a2.3 2.3 0 0 0 2.3-2.3v-3.2"/></svg>
+    </button>
+  </div>
+</div>
+
+<div class="sheet" id="sheet"><div class="bg" data-close></div><div class="box" id="box"></div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+'use strict';
+/* ── guardado ──
+   Todo vive en este teléfono y en ningún otro lado. Si el navegador borra
+   su almacenamiento, se pierde: por eso el export existe y por eso conviene
+   pasarlo a FMS el mismo día. */
+var K='libreta-v1';
+var S={plan:null,ap:[],enviados:[]};
+function load(){try{var r=localStorage.getItem(K);if(r)S=Object.assign(S,JSON.parse(r))}catch(e){}}
+function save(){try{localStorage.setItem(K,JSON.stringify(S))}catch(e){
+  msg('No se pudo guardar: el teléfono no deja. Exportá ya lo que tengás.')}}
+
+/* ── utilidades ── */
+var $=function(s){return document.querySelector(s)};
+var esc=function(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){
+  return({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]})};
+var q=function(n,d){return 'Q'+Math.abs(Number(n)||0).toLocaleString('en-US',
+  {minimumFractionDigits:d==null?2:d,maximumFractionDigits:d==null?2:d})};
+var MS=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+var MF=['enero','febrero','marzo','abril','mayo','junio','julio','agosto',
+        'septiembre','octubre','noviembre','diciembre'];
+var DOW=['domingo','lunes','martes','miércoles','jueves','viernes','sábado'];
+function hoyISO(){var d=new Date();
+  return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+function dObj(s){var p=String(s).split('-');return new Date(+p[0],+p[1]-1,+p[2])}
+function fLargo(s){var d=dObj(s);return DOW[d.getDay()]+' '+d.getDate()+' de '+MF[d.getMonth()]}
+function fCorto(s){var d=dObj(s);return d.getDate()+' '+MS[d.getMonth()]}
+function uid(){return 'a'+Date.now().toString(36)+Math.random().toString(36).slice(2,7)}
+var tT=null;
+function msg(t){var e=$('#toast');e.textContent=t;e.classList.add('on');
+  clearTimeout(tT);tT=setTimeout(function(){e.classList.remove('on')},3000)}
+
+/* la fecha que se está mirando. Se puede ir a cualquier día del mes del plan:
+   hacia atrás para lo que se pasó anotar, hacia adelante para ver qué viene. */
+var VER=hoyISO();
+function iso(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+function mover(k){var d=dObj(VER);d.setDate(d.getDate()+k);VER=iso(d);render()}
+/* los días del mes del plan, en los mismos cuatro tramos que usa FMS:
+   1–7, 8–14, 15–21 y 22 al final. No son semanas de calendario a propósito. */
+function semanas(){
+  if(!S.plan)return [];
+  var n=S.plan.n, cortes=[[1,7],[8,14],[15,21],[22,n]];
+  return cortes.map(function(c,i){
+    var W=(S.plan.wk||[])[i]||{};
+    return {k:i+1,from:c[0],to:Math.min(n,c[1]),plan:W.plan||0};
+  });
+}
+
+/* ── las categorías ──
+   Salen del plan que mandó FMS. Sin plan no hay categorías, y sin
+   categorías el import no calza: por eso el plan es obligatorio. */
+function cats(){return (S.plan&&S.plan.cats)||[]}
+function delDia(f){return S.ap.filter(function(a){return a.d===f})}
+function planDia(f){
+  if(!S.plan)return null;
+  if(f.slice(0,7)!==S.plan.m)return null;
+  var d=+f.slice(8);
+  for(var i=0;i<S.plan.dias.length;i++)if(S.plan.dias[i].d===d)return S.plan.dias[i];
+  return null;
+}
+/* lo gastado hoy con tarjeta: el efectivo no cuenta acá porque el retiro
+   del cajero ya se contó cuando salió de la cuenta */
+function gastado(f){return delDia(f).reduce(function(a,x){return a+(x.efec?0:x.amt)},0)}
+function gastadoEf(f){return delDia(f).reduce(function(a,x){return a+(x.efec?x.amt:0)},0)}
+
+/* ══ pantallas ══ */
+function render(){
+  var app=$('#app');
+  if(!S.plan){app.innerHTML=onboard();$('#foot').hidden=true;wireOnb();return}
+  $('#foot').hidden=false;
+  $('#sub').textContent=MF[+S.plan.m.slice(5,7)-1]+' · '+S.ap.length+(S.ap.length===1?' apunte':' apuntes');
+  app.innerHTML=avisoRespaldo()+vistaDia();
+  wireDia();
+  var av=$('#avGo'); if(av)av.onclick=hojaOut;
+}
+function onboard(){
+  return '<div class="onb">'+
+    '<svg class="mk" viewBox="0 0 64 64" aria-hidden="true">'+
+      '<path d="M12 50 32 14l20 36z" fill="none" stroke="#e8dcc4" stroke-width="2.6" stroke-linejoin="round"/></svg>'+
+    '<h2>Falta el plan del mes</h2>'+
+    '<p>La libreta no inventa categorías: usa las tuyas, para que al pasarlas a FMS calcen exacto.</p>'+
+    '<div class="pasos">'+
+      '<div class="pz"><i>1</i><span>Abrí FMS en la compu, andá a <b>Kairos</b> y buscá <b>El tracker</b>.</span></div>'+
+      '<div class="pz"><i>2</i><span>Tocá <b>Copiar el plan del mes</b>.</span></div>'+
+      '<div class="pz"><i>3</i><span>Mandátelo al teléfono y pegalo acá abajo.</span></div>'+
+    '</div>'+
+    '<button class="btn pri" id="bPlan" style="max-width:300px;margin:0 auto">Pegar el plan</button></div>';
+}
+function vistaDia(){
+  var P=planDia(VER), L=delDia(VER);
+  var g=gastado(VER), ge=gastadoEf(VER);
+  var plan=P?P.q:0, queda=plan-g;
+  var pct=plan>0?Math.min(100,g/plan*100):(g>0?100:0);
+  var st=plan<=0?'var(--muted)':g>plan+.005?'var(--crit)':g>plan*.85?'var(--warn)':'var(--olimpo)';
+  var esHoy=VER===hoyISO();
+  var h='<div class="hoy">'+
+    '<div class="top">'+
+      '<button id="bPrev" aria-label="Día anterior"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg></button>'+
+      '<button class="lbl" id="bCal" aria-label="Abrir el calendario del mes">'+
+        '<b>'+esc(esHoy?'Hoy':(VER>hoyISO()?'Por venir':'Atrás'))+'</b>'+
+        '<span>'+esc(fLargo(VER))+' <i class="cv">▾</i></span></button>'+
+      '<button id="bNext" aria-label="Día siguiente"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9.5 5.5 16 12l-6.5 6.5"/></svg></button>'+
+    '</div>'+
+    '<div class="nums">'+
+      '<div><span>el plan</span><b>'+q(plan)+'</b></div>'+
+      '<div><span>llevás</span><b style="color:'+st+'">'+q(g)+'</b></div>'+
+      '<div><span>'+(queda>=0?'te queda':'te pasaste')+'</span><b style="color:'+(queda>=0?'var(--olimpo)':'var(--crit)')+'">'+q(queda)+'</b></div>'+
+    '</div>'+
+    '<div class="bar" style="--st:'+st+'"><i style="width:'+pct+'%"></i></div>';
+  if(!S.plan||VER.slice(0,7)!==S.plan.m){
+    h+='<div class="vacio">Este día no es de '+MF[+S.plan.m.slice(5,7)-1]+', que es el mes del plan que cargaste. Podés anotar igual: el gasto se guarda con su fecha.</div>';
+  }else if(P&&P.it.length){
+    h+='<div class="plan"><div class="t">lo que el plan puso en este día</div>'+
+      P.it.map(function(i){return '<div class="row'+(i.ev?' ev':'')+'"><span>'+esc(i.n)+'</span><b>'+q(i.q)+'</b></div>'}).join('')+
+      '</div>';
+  }else{
+    h+='<div class="vacio">El plan no puso nada en este día.</div>';
+  }
+  h+='</div>';
+  if(ge>0)h+='<div class="sec"><span>en efectivo · '+q(ge)+'</span></div>'+
+    '<p style="font:400 12px/1.5 var(--f-b);color:var(--muted);margin:-4px 0 10px">No baja tu saldo en FMS: el retiro del cajero ya lo bajó. Esto es para saber en qué se fue.</p>';
+  h+='<div class="sec"><span>'+(L.length?'lo que anotaste':'todavía nada')+'</span></div>';
+  if(!L.length){
+    h+='<div class="vac"><p>Nada anotado en este día.<br>Anotá apenas pase: de memoria, a las horas, es cuando salen los montos inventados.</p></div>';
+  }else{
+    h+='<div class="lista">'+L.slice().sort(function(a,b){return b.at-a.at}).map(function(a){
+      return '<button class="ap '+(a.efec?'ef':'tj')+'" data-id="'+a.id+'">'+
+        '<span class="n">'+esc(a.desc||a.cat)+'</span>'+
+        '<span class="c">'+esc(a.cat)+'</span>'+
+        '<span class="q">'+q(a.amt)+'</span>'+
+        '<span class="tag">'+(a.efec?'efec':'tarj')+'</span>'+
+        (a.nota?'<span class="nota">'+esc(a.nota)+'</span>':'')+
+      '</button>'}).join('')+'</div>';
+  }
+  return h;
+}
+
+/* ══ cableado ══ */
+function wireOnb(){$('#bPlan').onclick=hojaPlan}
+function wireDia(){
+  $('#bPrev').onclick=function(){mover(-1)};
+  $('#bNext').onclick=function(){mover(1)};
+  $('#bCal').onclick=hojaCal;
+  Array.prototype.forEach.call(document.querySelectorAll('.ap'),function(b){
+    b.onclick=function(){hojaGasto(b.dataset.id)}});
+}
+$('#bAdd').onclick=function(){hojaGasto(null)};
+$('#bOut').onclick=hojaOut;
+$('#bCfg').onclick=hojaCfg;
+
+/* ── la hoja ── */
+function hoja(html,after){
+  $('#box').innerHTML=html; $('#sheet').classList.add('on'); document.body.classList.add('hoja');
+  if(after)after($('#box'));
+}
+function cerrar(){$('#sheet').classList.remove('on');document.body.classList.remove('hoja')}
+/* el foco llega tarde a propósito, para que el teclado no pelee con la
+   animación. Para entonces la hoja puede haberse cerrado: se comprueba. */
+function foco(bx,sel){setTimeout(function(){
+  var e=bx.querySelector(sel);
+  if(e&&document.body.contains(e)&&$('#sheet').classList.contains('on'))e.focus();
+},120)}
+$('#sheet').addEventListener('click',function(e){if(e.target.hasAttribute('data-close'))cerrar()});
+
+/* anotar o corregir un gasto */
+function hojaGasto(id){
+  var a=id?S.ap.filter(function(x){return x.id===id})[0]:null;
+  if(id&&!a)return;
+  var ef=a?!!a.efec:false;
+  var C=cats();
+  hoja(
+    '<h2>'+(a?'Corregir el apunte':'Anotar un gasto')+'</h2>'+
+    '<p class="sub">'+(a?'Cambiá lo que haga falta, o borralo.':'Lo que importa es el monto exacto. El nombre y la nota son para acordarte después.')+'</p>'+
+    '<div class="seg" role="group" aria-label="Cómo pagaste">'+
+      '<button type="button" id="sgT" aria-pressed="'+(!ef)+'">Tarjeta</button>'+
+      '<button type="button" id="sgE" aria-pressed="'+ef+'">Efectivo</button>'+
+    '</div>'+
+    '<label class="f"><span>Monto</span>'+
+      '<input type="number" inputmode="decimal" step="0.01" id="gA" placeholder="0.00" value="'+(a?a.amt:'')+'"></label>'+
+    '<label class="f"><span>Comercio o concepto</span>'+
+      '<input type="text" id="gD" placeholder="Taco Bell, la tienda…" value="'+(a?esc(a.desc):'')+'"></label>'+
+    '<label class="f"><span>Categoría</span><select id="gC">'+
+      '<option value=""'+(a?'':' selected')+'>Elegí una…</option>'+
+      C.map(function(c){return '<option'+(a&&a.cat===c?' selected':'')+'>'+esc(c)+'</option>'}).join('')+
+      '</select></label>'+
+    '<label class="f"><span>Fecha</span><input type="date" id="gF" value="'+(a?a.d:VER)+'"></label>'+
+    '<label class="f"><span>Nota (opcional)</span>'+
+      '<textarea id="gN" placeholder="Para acordarte del contexto cuando lo pasés a FMS">'+(a&&a.nota?esc(a.nota):'')+'</textarea></label>'+
+    '<div class="row">'+
+      '<button class="btn pri" id="gOk">'+(a?'Guardar':'Anotar')+'</button>'+
+      '<button class="btn gh" id="gNo">Cancelar</button>'+
+      (a?'<button class="btn sm dg" id="gDel">Borrar</button>':'')+
+    '</div>',
+    function(bx){
+      var modo=ef;
+      function pinta(){bx.querySelector('#sgT').setAttribute('aria-pressed',String(!modo));
+        bx.querySelector('#sgE').setAttribute('aria-pressed',String(modo))}
+      bx.querySelector('#sgT').onclick=function(){modo=false;pinta()};
+      bx.querySelector('#sgE').onclick=function(){modo=true;pinta()};
+      if(!a)foco(bx,'#gA');
+      bx.querySelector('#gNo').onclick=cerrar;
+      var del=bx.querySelector('#gDel');
+      if(del)del.onclick=function(){
+        S.ap=S.ap.filter(function(x){return x.id!==id});save();cerrar();render();
+        msg('Apunte borrado · '+q(a.amt));
+      };
+      bx.querySelector('#gOk').onclick=function(){
+        var v=parseFloat(bx.querySelector('#gA').value);
+        if(!(v>0)){msg('Escribí el monto');bx.querySelector('#gA').focus();return}
+        var cat=bx.querySelector('#gC').value;
+        if(!cat){msg('Elegí la categoría');bx.querySelector('#gC').focus();return}
+        var f=bx.querySelector('#gF').value||VER;
+        var r={id:a?a.id:uid(), at:a?a.at:Date.now(), d:f,
+          amt:Math.round(v*100)/100, efec:modo,
+          cat:cat,
+          desc:(bx.querySelector('#gD').value||'').trim().slice(0,80),
+          nota:(bx.querySelector('#gN').value||'').trim().slice(0,160)};
+        if(a)S.ap=S.ap.map(function(x){return x.id===id?r:x});
+        else S.ap.push(r);
+        save(); VER=f; cerrar(); render();
+        msg(a?'Corregido · '+q(r.amt):'Anotado · '+q(r.amt)+(modo?' en efectivo':''));
+      };
+    });
+}
+
+/* cargar el plan que mandó FMS */
+function hojaPlan(){
+  hoja(
+    '<h2>Pegar el plan</h2>'+
+    '<p class="sub">En FMS: Kairos → El tracker → Copiar el plan del mes. Mandátelo al teléfono y pegalo acá. Hacelo otra vez cada vez que cambies el Metron.</p>'+
+    '<textarea class="ta" id="pT" placeholder="Pegá el plan acá…"></textarea>'+
+    '<div class="row"><button class="btn pri" id="pOk">Cargar</button>'+
+      '<button class="btn gh" id="pNo">Cancelar</button></div>',
+    function(bx){
+      foco(bx,'#pT');
+      bx.querySelector('#pNo').onclick=cerrar;
+      bx.querySelector('#pOk').onclick=function(){
+        var o=null;
+        try{o=JSON.parse(bx.querySelector('#pT').value.trim())}
+        catch(e){msg('Eso no se puede leer: revisá que hayás pegado todo');return}
+        if(!o||o.fms!=='plan'||!o.m||!o.dias){msg('Eso no es el plan de FMS');return}
+        if(!o.cats||!o.cats.length){msg('El plan vino sin categorías');return}
+        S.plan=o; save(); cerrar(); render();
+        msg('Plan de '+MF[+o.m.slice(5,7)-1]+' cargado');
+      };
+    });
+}
+
+/* sacar los apuntes para FMS */
+function hojaOut(){
+  if(!S.ap.length){msg('Todavía no hay nada que exportar');return}
+  var L=S.ap.slice().sort(function(a,b){return a.d<b.d?-1:a.d>b.d?1:a.at-b.at});
+  var pack={fms:'gastos',v:1,at:Date.now(),
+    L:L.map(function(a){return {tid:a.id,d:a.d,amt:-a.amt,cat:a.cat,
+      desc:a.desc||a.cat,nota:a.nota||'',efec:!!a.efec}})};
+  var txt=JSON.stringify(pack);
+  var tj=L.filter(function(a){return !a.efec}), efe=L.filter(function(a){return a.efec});
+  var sum=function(X){return X.reduce(function(a,x){return a+x.amt},0)};
+  hoja(
+    '<h2>Pasar a FMS</h2>'+
+    '<p class="sub">Copiá esto y pegalo en FMS: Kairos → El tracker → Traer los apuntes. Si pegás dos veces lo mismo, FMS salta los repetidos.</p>'+
+    '<div class="nota-i">'+
+      '<b>'+tj.length+'</b> de tarjeta · '+q(sum(tj))+'<br>'+
+      '<b>'+efe.length+'</b> de efectivo · '+q(sum(efe))+
+      (efe.length?'<br><span style="color:var(--muted)">El efectivo no baja tu saldo en FMS: entra como desglose de en qué se fue.</span>':'')+
+    '</div>'+
+    '<textarea class="ta" id="oT" readonly>'+esc(txt)+'</textarea>'+
+    '<div class="row"><button class="btn pri" id="oCopy">Copiar</button>'+
+      '<button class="btn gh" id="oFile">Bajar archivo</button></div>'+
+    '<div class="row"><button class="btn gh dg" id="oClr">Ya los pasé: vaciar la libreta</button></div>',
+    function(bx){
+      var ta=bx.querySelector('#oT');
+      bx.querySelector('#oCopy').onclick=function(){
+        if(navigator.clipboard&&navigator.clipboard.writeText){
+          navigator.clipboard.writeText(txt).then(function(){msg('Copiado')},
+            function(){ta.focus();ta.select();msg('Copialo a mano desde el cuadro')});
+        }else{ta.focus();ta.select();msg('Copialo a mano desde el cuadro')}
+      };
+      bx.querySelector('#oFile').onclick=function(){
+        try{
+          var u=URL.createObjectURL(new Blob([txt],{type:'application/json'}));
+          var a2=document.createElement('a');a2.href=u;a2.download='libreta-'+hoyISO()+'.json';
+          document.body.appendChild(a2);a2.click();a2.remove();
+          setTimeout(function(){URL.revokeObjectURL(u)},1500);
+        }catch(e){msg('No se pudo bajar: copialo con el otro botón')}
+      };
+      bx.querySelector('#oClr').onclick=function(){
+        hoja('<h2>Vaciar la libreta</h2>'+
+          '<p class="sub">Se borran los '+S.ap.length+' apuntes de este teléfono. Hacelo solo después de haberlos metido en FMS y verificado que entraron, porque de acá no se recuperan.</p>'+
+          '<div class="row"><button class="btn dg" id="cYes">Sí, vaciar</button>'+
+            '<button class="btn pri" id="cNo">Mejor no</button></div>',
+          function(b2){
+            b2.querySelector('#cNo').onclick=cerrar;
+            b2.querySelector('#cYes').onclick=function(){
+              S.enviados=(S.enviados||[]).concat([{at:Date.now(),n:S.ap.length}]).slice(-12);
+              S.ap=[];save();cerrar();render();msg('Libreta vacía');
+            };
+          });
+      };
+    });
+}
+
+/* el calendario: los cuatro tramos de FMS, no las semanas del calendario,
+   porque son los que de verdad se cierran en Kairos */
+function hojaCal(){
+  if(!S.plan){msg('Cargá el plan primero');return}
+  var m=S.plan.m, hoy=hoyISO();
+  var h='<h2>'+MF[+m.slice(5,7)-1].charAt(0).toUpperCase()+MF[+m.slice(5,7)-1].slice(1)+' '+m.slice(0,4)+'</h2>'+
+    '<p class="sub">Tocá cualquier día. El punto marca los que ya tienen algo anotado.</p>';
+  semanas().forEach(function(w){
+    var gast=0;
+    for(var x=w.from;x<=w.to;x++){var f=m+'-'+String(x).padStart(2,'0');gast+=gastado(f)+gastadoEf(f)}
+    h+='<div class="cw"><div class="ch"><b>Semana '+w.k+'</b>'+
+      '<em>días '+w.from+'–'+w.to+'</em>'+
+      '<span>'+(w.plan?q(gast,0)+' de '+q(w.plan,0):q(gast,0))+'</span></div><div class="cg">';
+    for(var d=w.from;d<=w.to;d++){
+      var f=m+'-'+String(d).padStart(2,'0');
+      var L=delDia(f), g=gastado(f), P=planDia(f), pl=P?P.q:0;
+      var cls=[]; if(f===VER)cls.push('sel'); if(f===hoy)cls.push('hoy');
+      if(f>hoy)cls.push('fut'); if(L.length)cls.push('con');
+      if(pl>0&&g>pl+.005)cls.push('over');
+      h+='<button class="cd '+cls.join(' ')+'" data-d="'+f+'">'+
+        '<span class="w">'+'DLMMJVS'.charAt(dObj(f).getDay())+'</span>'+
+        '<span class="n">'+d+'</span>'+
+        '<span class="p">'+(pl>0?q(pl,0).replace('Q',''):'·')+'</span>'+
+        (L.length?'<i></i>':'')+'</button>';
+    }
+    h+='</div></div>';
+  });
+  h+='<div class="row"><button class="btn pri" id="kHoy">Ir a hoy</button>'+
+     '<button class="btn gh" id="kNo">Cerrar</button></div>';
+  hoja(h,function(bx){
+    bx.querySelector('#kNo').onclick=cerrar;
+    bx.querySelector('#kHoy').onclick=function(){VER=hoyISO();cerrar();render()};
+    Array.prototype.forEach.call(bx.querySelectorAll('.cd'),function(b){
+      b.onclick=function(){VER=b.dataset.d;cerrar();render()}});
+  });
+}
+
+/* ajustes */
+function hojaCfg(){
+  var p=S.plan;
+  hoja(
+    '<h2>Ajustes</h2>'+
+    '<p class="sub">La libreta guarda todo en este teléfono y no se conecta a nada. El plan viaja pegado desde FMS; los apuntes vuelven pegados.</p>'+
+    '<div class="nota-i">'+
+      (p?'Plan cargado: <b>'+MF[+p.m.slice(5,7)-1]+' '+p.m.slice(0,4)+'</b><br>'+
+         p.cats.length+' categorías · traído el '+fCorto(iso(new Date(p.at)))
+        :'Todavía no hay plan cargado.')+
+      '<br><b>'+S.ap.length+'</b> apunte'+(S.ap.length===1?'':'s')+' sin pasar a FMS'+
+    '</div>'+
+    '<div class="row"><button class="btn pri" id="cPlan">'+(p?'Actualizar el plan':'Pegar el plan')+'</button></div>'+
+    '<div class="row"><button class="btn gh" id="cOut">Exportar los apuntes</button></div>'+
+    '<div class="row"><button class="btn gh dg" id="cReset">Borrar todo y empezar de cero</button></div>'+
+    '<div class="nota-i" style="margin-top:16px">'+
+      '<b>Protegé tus apuntes</b><br>'+
+      'La libreta guarda todo en el almacenamiento de este navegador. Safari en iPhone lo borra si no abrís el sitio en 7 días, y borrar el historial con «datos de sitios web» también se lo lleva.<br><br>'+
+      '<b>Lo que más ayuda:</b> agregá la libreta a la pantalla de inicio (Compartir → Agregar a inicio). Así deja de contar como sitio visitado y Safari ya no le aplica el borrado de los 7 días.<br><br>'+
+      'Aun así, pasá los apuntes a FMS a diario. El export es el único respaldo de verdad.'+
+    '</div>',
+    function(bx){
+      bx.querySelector('#cPlan').onclick=hojaPlan;
+      bx.querySelector('#cOut').onclick=hojaOut;
+      bx.querySelector('#cReset').onclick=function(){
+        hoja('<h2>Borrar todo</h2>'+
+          '<p class="sub">Se va el plan y los '+S.ap.length+' apuntes. No hay vuelta atrás.</p>'+
+          '<div class="row"><button class="btn dg" id="rYes">Sí, borrar todo</button>'+
+            '<button class="btn pri" id="rNo">Mejor no</button></div>',
+          function(b2){
+            b2.querySelector('#rNo').onclick=cerrar;
+            b2.querySelector('#rYes').onclick=function(){
+              S={plan:null,ap:[],enviados:[]};
+              try{localStorage.removeItem(K)}catch(e){}
+              cerrar();render();msg('Todo borrado');
+            };
+          });
+      };
+    });
+}
+
+/* ── cuidar los datos ──
+   Todo vive en el almacenamiento de este navegador, que no es eterno:
+   Safari en iPhone lo borra si no abrís el sitio en 7 días, y borrar el
+   historial con «datos de sitios» se lo lleva también. Dos defensas:
+   pedirle al navegador que lo marque como persistente (Chrome lo concede
+   a las apps agregadas a inicio; Safari lo ignora), y avisar fuerte
+   cuando hay apuntes que llevan días sin pasar a FMS. */
+try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
+
+var DIA=86400000;
+function masViejo(){
+  if(!S.ap.length)return 0;
+  var min=S.ap.reduce(function(a,x){return Math.min(a,x.at||Date.now())},Date.now());
+  return Math.floor((Date.now()-min)/DIA);
+}
+function avisoRespaldo(){
+  var d=masViejo();
+  if(S.ap.length<1||d<2)return '';
+  return '<div class="aviso"><i>!</i><div>'+
+    '<b>'+S.ap.length+' apunte'+(S.ap.length===1?'':'s')+' llevan '+d+' días sin pasar a FMS</b>'+
+    '<p>La libreta guarda en este navegador y eso no es para siempre: si Safari limpia sus datos, se van. Pasalos y vaciá la libreta.</p>'+
+    '<button id="avGo">Pasar a FMS ahora</button></div></div>';
+}
+
+load(); render();
+</script>
+</body>
+</html>
